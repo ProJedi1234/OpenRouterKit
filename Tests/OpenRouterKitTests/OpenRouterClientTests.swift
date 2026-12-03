@@ -41,6 +41,22 @@ struct OpenRouterClientTests {
         #expect(choice.message.content?.isEmpty == false, "Response should contain a message")
     }
 
+    @Test func testStructuredOutput() async throws {
+        let request = OpenRouterRequest(
+            messages: [.init(role: .user, content: .string(
+                "A bag of Acme dog food says: net weight 1.5 kg, 3650 kcal/kg. Extract the label."
+            ))],
+            model: integrationTestModel,
+            responseFormat: .jsonSchema(name: "food_label", schema: foodLabelSchema, strict: true),
+            provider: ProviderPreferences(requireParameters: true)
+        )
+        let response = try await client.chat.send(request: request)
+
+        let label = try response.decodeContent(FoodLabel.self)
+        #expect(label.netGrams == 1500)
+        #expect(label.kcalPerKg == 3650)
+    }
+
     @Test func testListModels() async throws {
         let response = try await client.models.list(filters: ModelsListFilters())
 

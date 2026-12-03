@@ -144,3 +144,29 @@ public struct ChatResponse: Codable, Sendable {
         }
     }
 }
+
+extension ChatResponse {
+    /// Decodes the first choice's message content as JSON, for replies requested with a
+    /// `json_schema` or `json_object` response format.
+    ///
+    /// ```swift
+    /// let label = try response.decodeContent(FoodLabel.self)
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - type: The type to decode.
+    ///   - decoder: The decoder to use, for custom key or date strategies.
+    /// - Returns: The decoded value.
+    /// - Throws: `DecodingError.valueNotFound` when the response has no choices or the message has
+    ///   no content, such as a tool-call reply. Any other `DecodingError` means the content is not
+    ///   JSON of the expected shape, which also happens when `finish_reason` is `length`.
+    public func decodeContent<T: Decodable>(_ type: T.Type = T.self, decoder: JSONDecoder = JSONDecoder()) throws -> T {
+        guard let content = choices.first?.message.content, !content.isEmpty else {
+            throw DecodingError.valueNotFound(
+                T.self,
+                DecodingError.Context(codingPath: [], debugDescription: "The response has no message content to decode")
+            )
+        }
+        return try decoder.decode(T.self, from: Data(content.utf8))
+    }
+}

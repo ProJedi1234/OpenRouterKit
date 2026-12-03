@@ -262,19 +262,6 @@ public struct ChatRequest: Codable, Sendable {
     }
 }
 
-/// Represents the format of the response from the OpenRouter API.
-public struct ResponseFormat: Codable, Sendable {
-    /// The type of the response format.
-    public let type: String
-
-    /// Creates a new response format.
-    ///
-    /// - Parameter type: The format type (e.g., "json_object")
-    public init(type: String) {
-        self.type = type
-    }
-}
-
 /// Data collection preference for provider routing (embeddings and chat).
 public enum ProviderDataCollection: String, Codable, Sendable {
     case deny
@@ -390,6 +377,9 @@ public struct ProviderPreferences: Codable, Sendable, Equatable {
     /// Restrict routing to providers with a zero data retention policy.
     public let zdr: Bool?
 
+    /// Restrict routing to providers that support every parameter in the request, such as `response_format`.
+    public let requireParameters: Bool?
+
     enum CodingKeys: String, CodingKey {
         case order
         case only
@@ -397,6 +387,7 @@ public struct ProviderPreferences: Codable, Sendable, Equatable {
         case allowFallbacks = "allow_fallbacks"
         case dataCollection = "data_collection"
         case zdr
+        case requireParameters = "require_parameters"
     }
 
     /// Creates new provider preferences.
@@ -408,13 +399,15 @@ public struct ProviderPreferences: Codable, Sendable, Equatable {
     ///   - allowFallbacks: Whether to allow fallback providers.
     ///   - dataCollection: Optional data collection policy for routing.
     ///   - zdr: Whether to route only to providers with a zero data retention policy.
+    ///   - requireParameters: Whether to route only to providers that support every parameter in the request.
     public init(
         order: [String] = [],
         only: [String]? = nil,
         sort: ProviderSortPreference? = nil,
         allowFallbacks: Bool? = nil,
         dataCollection: ProviderDataCollection? = nil,
-        zdr: Bool? = nil
+        zdr: Bool? = nil,
+        requireParameters: Bool? = nil
     ) {
         self.order = order
         self.only = only
@@ -422,6 +415,7 @@ public struct ProviderPreferences: Codable, Sendable, Equatable {
         self.allowFallbacks = allowFallbacks
         self.dataCollection = dataCollection
         self.zdr = zdr
+        self.requireParameters = requireParameters
     }
 
     public init(from decoder: Decoder) throws {
@@ -432,6 +426,7 @@ public struct ProviderPreferences: Codable, Sendable, Equatable {
         self.allowFallbacks = try container.decodeIfPresent(Bool.self, forKey: .allowFallbacks)
         self.dataCollection = try container.decodeIfPresent(ProviderDataCollection.self, forKey: .dataCollection)
         self.zdr = try container.decodeIfPresent(Bool.self, forKey: .zdr)
+        self.requireParameters = try container.decodeIfPresent(Bool.self, forKey: .requireParameters)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -444,6 +439,7 @@ public struct ProviderPreferences: Codable, Sendable, Equatable {
         try container.encodeIfPresent(allowFallbacks, forKey: .allowFallbacks)
         try container.encodeIfPresent(dataCollection, forKey: .dataCollection)
         try container.encodeIfPresent(zdr, forKey: .zdr)
+        try container.encodeIfPresent(requireParameters, forKey: .requireParameters)
     }
 }
 

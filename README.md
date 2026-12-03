@@ -17,7 +17,7 @@ An unofficial Swift SDK for the [OpenRouter](https://openrouter.ai/docs/quicksta
 - **Server Tools** — give the model OpenRouter-run tools such as web search, with citations and usage counts
 - **Image Inputs** — send images via URL or base64 alongside text in multi-part messages
 - **Audio Inputs and Outputs** — send `input_audio` content and stream audio deltas
-- **Structured Outputs** — request JSON-formatted responses from models
+- **Structured Outputs** — constrain replies to a JSON Schema and decode them into `Decodable` types
 - **Reasoning** — configure reasoning effort levels and track reasoning token usage
 - **Model Browsing** — list models, filter by category or capability, check pricing
 - **API Key Management** — create, list, update, delete, and inspect API keys
@@ -333,15 +333,44 @@ Images can be URLs or base64-encoded data URIs.
 
 ## Structured Outputs
 
-Request JSON-formatted responses:
+Pass a JSON Schema as the response format, then decode the reply into your own type:
 
 ```swift
+struct FoodLabel: Decodable {
+    let brand: String
+    let netGrams: Int
+    let kcalPerKg: Double
+}
+
 let request = ChatRequest(
-    messages: [Message(role: .user, content: .string("List 3 colors as JSON"))],
+    messages: [Message(role: .user, content: .string("Acme dog food, net weight 1.5 kg, 3650 kcal/kg"))],
     model: "openai/gpt-4o",
-    responseFormat: ResponseFormat(type: "json_object")
+    responseFormat: .jsonSchema(
+        name: "food_label",
+        schema: .object([
+            "type": .string("object"),
+            "properties": .object([
+                "brand": .object(["type": .string("string")]),
+                "netGrams": .object(["type": .string("integer")]),
+                "kcalPerKg": .object(["type": .string("number")])
+            ]),
+            "required": .array([.string("brand"), .string("netGrams"), .string("kcalPerKg")]),
+            "additionalProperties": .bool(false)
+        ]),
+        strict: true
+    ),
+    provider: ProviderPreferences(requireParameters: true)
 )
+
+let response = try await client.chat.send(request: request)
+let label = try response.decodeContent(FoodLabel.self)
 ```
+
+The schema is a `JSONValue`, the same type tool parameters use. `decodeContent` reads the first choice's message content and throws a `DecodingError` when the content is missing or does not match the type. Pass `decoder:` to use your own key or date strategies.
+
+Providers decide whether to enforce a schema, so `requireParameters: true` routes only to endpoints that support `response_format`. Without it, an endpoint that lacks support drops the schema and answers in free text.
+
+The other formats are `.jsonObject` for any valid JSON with no schema, `.text`, `.grammar("root ::= \"yes\" | \"no\"")` and `.python`. `ResponseFormat(type: "json_object")` still works.
 
 ## Reasoning
 

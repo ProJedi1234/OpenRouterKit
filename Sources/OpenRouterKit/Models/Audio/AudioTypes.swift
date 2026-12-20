@@ -186,6 +186,13 @@ public struct AudioTranscriptionRequest: Codable, Sendable, Equatable {
     /// Sampling temperature between 0 and 1.
     public var temperature: Double?
 
+    /// Names or phrases to bias recognition toward.
+    ///
+    /// OpenRouter answers 400 when the model cannot use keyterms, and takes at most 1,000 terms
+    /// of 1 to 100 characters each. A model's own cap can be lower; the transcription models
+    /// endpoint lists it as `keyterms.max_items`.
+    public var keyterms: [String]?
+
     /// Provider-specific passthrough configuration.
     public var provider: AudioProviderOptions?
 
@@ -194,6 +201,7 @@ public struct AudioTranscriptionRequest: Codable, Sendable, Equatable {
         case inputAudio = "input_audio"
         case language
         case temperature
+        case keyterms
         case provider
     }
 
@@ -202,12 +210,14 @@ public struct AudioTranscriptionRequest: Codable, Sendable, Equatable {
         inputAudio: InputAudio,
         language: String? = nil,
         temperature: Double? = nil,
-        provider: AudioProviderOptions? = nil
+        provider: AudioProviderOptions? = nil,
+        keyterms: [String]? = nil
     ) {
         self.model = model
         self.inputAudio = inputAudio
         self.language = language
         self.temperature = temperature
+        self.keyterms = keyterms
         self.provider = provider
     }
 }

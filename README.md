@@ -74,6 +74,16 @@ let transcript = try await client.audio.createTranscription(
 print(transcript.text)
 ```
 
+Pass `keyterms` to bias recognition toward names and phrases. OpenRouter answers 400 when the model cannot use them:
+
+```swift
+AudioTranscriptionRequest(
+    model: "assemblyai/universal-3-6-pro",
+    inputAudio: audio,
+    keyterms: ["OpenRouter", "Qdrant"]
+)
+```
+
 Send audio to chat models with `input_audio` content parts:
 
 ```swift

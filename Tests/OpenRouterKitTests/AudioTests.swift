@@ -46,6 +46,24 @@ struct AudioTests {
         #expect(groq["prompt"] as? String == "Expected vocabulary: OpenRouter")
     }
 
+    @Test("Keyterms encode at the top level and are omitted when nil")
+    func transcriptionKeytermsEncoding() throws {
+        func body(keyterms: [String]?) throws -> [String: Any] {
+            let request = AudioTranscriptionRequest(
+                model: "assemblyai/universal-3-6-pro",
+                inputAudio: InputAudio(data: "UklGRiQA", format: .wav),
+                keyterms: keyterms
+            )
+            let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(request))
+            return try #require(json as? [String: Any])
+        }
+
+        let biased = try body(keyterms: ["OpenRouter", "Grok Bot"])
+        #expect(biased["keyterms"] as? [String] == ["OpenRouter", "Grok Bot"])
+        #expect(biased["provider"] == nil)
+        #expect(try body(keyterms: nil)["keyterms"] == nil)
+    }
+
     @Test("Audio transcription response decodes text and usage")
     func transcriptionResponseDecoding() throws {
         let jsonString = """
